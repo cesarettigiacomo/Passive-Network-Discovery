@@ -1,0 +1,38 @@
+[
+  {
+    "uid": "CM1V571c8b4bzryail",
+    "ts_epoch": 1795617451.680521,
+    "t_relative_s": 5.2443259,
+    "src_ip": "172.30.50.10",
+    "src_port": 37942,
+    "dst_ip": "172.30.50.20",
+    "dst_port": 8080,
+    "protocol": "tcp",
+    "service": "http",
+    "duration_s": 0.0004119873046875,
+    "conn_state": "SF",
+    "orig_pkts": 6,
+    "resp_pkts": 6,
+    "orig_bytes": 89,
+    "resp_bytes": 198,
+    "missed_bytes": 0
+  },
+  {
+    "uid": "CFo5xj2smm7BpcXmj7",
+    "ts_epoch": 1795617466.66536,
+    "t_relative_s": 20.2291649,
+    "src_ip": "172.30.50.20",
+    "src_port": 50366,
+    "dst_ip": "172.30.50.30",
+    "dst_port": 8081,
+    "protocol": "tcp",
+    "service": "http",
+    "duration_s": 0.00035691261291503906,
+    "conn_state": "SF",
+    "orig_pkts": 6,
+    "resp_pkts": 6,
+    "orig_bytes": 94,
+    "resp_bytes": 211,
+    "missed_bytes": 0
+  }
+]

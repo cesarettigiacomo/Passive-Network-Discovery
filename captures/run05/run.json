@@ -1,0 +1,84 @@
+{
+  "status": "ok",
+  "duration_s": 40,
+  "events": [
+    {
+      "scheduled_s": 5,
+      "service": "client",
+      "action": "request-web",
+      "dispatch_s": 5.00505479198182,
+      "response": {
+        "service": "web",
+        "status": "ok"
+      },
+      "completed_s": 5.262466916989069
+    },
+    {
+      "scheduled_s": 20,
+      "service": "web",
+      "action": "trigger-db",
+      "dispatch_s": 20.000950250017922,
+      "response": {
+        "service": "database-simulator",
+        "result": 42
+      },
+      "completed_s": 20.2471554169897
+    }
+  ],
+  "before": {
+    "client": {
+      "id": "bd656be4d140a465bca6cd887139174d8be00a2d98e4765bcb29afa513f082e2",
+      "started_at": "2026-11-25T13:33:40.890798425Z",
+      "restart_count": 0,
+      "ip": "172.30.50.10"
+    },
+    "web": {
+      "id": "c8a582a4d1925fc179b71306b460fcb2c47fdeb18ee0c3e5566ed5399f869e4c",
+      "started_at": "2026-11-25T13:33:40.8889073Z",
+      "restart_count": 0,
+      "ip": "172.30.50.20"
+    },
+    "database": {
+      "id": "b5a2408d18e34db9150706f0a7fbdc21ae9c9a09f83b8a5d8d916735113d24d4",
+      "started_at": "2026-11-25T13:33:40.884421342Z",
+      "restart_count": 0,
+      "ip": "172.30.50.30"
+    },
+    "idle": {
+      "id": "f504a41146e15062eeaa5c0357b85a7b233df7f3fe35b7751343c973d89ff062",
+      "started_at": "2026-11-25T13:33:40.890241717Z",
+      "restart_count": 0,
+      "ip": "172.30.50.40"
+    }
+  },
+  "t0_epoch": 1795617446.4361951,
+  "t0_utc": "2026-11-25T14:37:26.436195+00:00",
+  "end_elapsed_s": 40.00514949997887,
+  "end_epoch": 1795617486.441598,
+  "after": {
+    "client": {
+      "id": "bd656be4d140a465bca6cd887139174d8be00a2d98e4765bcb29afa513f082e2",
+      "started_at": "2026-11-25T13:33:40.890798425Z",
+      "restart_count": 0,
+      "ip": "172.30.50.10"
+    },
+    "web": {
+      "id": "c8a582a4d1925fc179b71306b460fcb2c47fdeb18ee0c3e5566ed5399f869e4c",
+      "started_at": "2026-11-25T13:33:40.8889073Z",
+      "restart_count": 0,
+      "ip": "172.30.50.20"
+    },
+    "database": {
+      "id": "b5a2408d18e34db9150706f0a7fbdc21ae9c9a09f83b8a5d8d916735113d24d4",
+      "started_at": "2026-11-25T13:33:40.884421342Z",
+      "restart_count": 0,
+      "ip": "172.30.50.30"
+    },
+    "idle": {
+      "id": "f504a41146e15062eeaa5c0357b85a7b233df7f3fe35b7751343c973d89ff062",
+      "started_at": "2026-11-25T13:33:40.890241717Z",
+      "restart_count": 0,
+      "ip": "172.30.50.40"
+    }
+  }
+}

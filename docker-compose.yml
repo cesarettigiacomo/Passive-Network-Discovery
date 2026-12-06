@@ -1,0 +1,53 @@
+name: passive-discovery-lab
+
+x-common: &common
+  build:
+    context: .
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  restart: 'no'
+  # No published ports, healthchecks, external networks or privileged mode.
+
+services:
+  client:
+    <<: *common
+    command: [idle, client]
+    networks:
+      lab:
+        ipv4_address: 172.30.50.10
+  web:
+    <<: *common
+    command: [serve, web]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,mode=1777
+    networks:
+      lab:
+        ipv4_address: 172.30.50.20
+  database:
+    <<: *common
+    command: [serve, database]
+    networks:
+      lab:
+        ipv4_address: 172.30.50.30
+  idle:
+    <<: *common
+    command: [idle, idle]
+    networks:
+      lab:
+        ipv4_address: 172.30.50.40
+
+networks:
+  lab:
+    name: pnd-lab-net
+    driver: bridge
+    internal: true
+    enable_ipv6: false
+    driver_opts:
+      com.docker.network.bridge.name: br-pnd-lab
+    ipam:
+      config:
+        - subnet: 172.30.50.0/24
+          gateway: 172.30.50.1

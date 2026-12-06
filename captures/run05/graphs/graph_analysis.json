@@ -1,0 +1,20 @@
+{
+  "status": "ok",
+  "networkx_version": "3.6.1",
+  "zeek_version": "/usr/local/zeek/bin/zeek version 8.0.11",
+  "source": "/mnt/data/pnd-clean-work/progetto/captures/run05/zeek",
+  "inputs": {
+    "analysis.json": "fe75bd17eed57509536df71bbf233cafb3c2d5834f0aa4faed8878d616e82fc2",
+    "summary.json": "0672ce39932cf55b819d2f2ab1458beb253879e5a06759619a886f78b9ce70f1",
+    "windows/10s/connections.json": "f9832f545a6c399e7a5424bb9cc05ca12727b779103f16e579f6b756cd34e5a4",
+    "windows/25s/connections.json": "66610a2c23466fd930694ae7d45c7fc801c9786372e4b5eb938667d1ddf84c4c",
+    "windows/40s/connections.json": "d0dd573ec202989b6f5ed4e5b58531d593e6e0c9dce7f374b227ae4984c9d2e4"
+  },
+  "model": "TCP/UDP directed IP-pair graph; Zeek originator direction; reference is scheduled flows, not reachability",
+  "reference_inputs": {
+    "inventory": "b01e09c52d63249708cad18a24d81368491a1655c28d5647848ace2adfe6bda3",
+    "schedule": "1a8c563a6e0427b2dec99ed4f5859416841538f72914bc24e4b001d4859ddec0"
+  },
+  "cumulative_warnings": [],
+  "matplotlib_version": "3.10.8"
+}

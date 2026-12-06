@@ -1,0 +1,23 @@
+# Python virtual environments
+.venv*/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS metadata
+.DS_Store
+__MACOSX/
+._*
+
+# Local configuration
+.env
+
+# Temporary experiment metadata
+/run.json
+
+# Captures (keep only the reference experiment)
+/captures/*
+!/captures/run05/

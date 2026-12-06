@@ -1,0 +1,45 @@
+{
+  "directed": true,
+  "graph": {
+    "kind": "reference",
+    "scope": "scheduled communications over full run"
+  },
+  "nodes": [
+    {
+      "ip": "172.30.50.10",
+      "name": "client",
+      "role": "Client"
+    },
+    {
+      "ip": "172.30.50.20",
+      "name": "web",
+      "role": "Web Server"
+    },
+    {
+      "ip": "172.30.50.30",
+      "name": "database",
+      "role": "Database simulator"
+    },
+    {
+      "ip": "172.30.50.40",
+      "name": "idle",
+      "role": "Idle Node"
+    }
+  ],
+  "edges": [
+    {
+      "source": "172.30.50.10",
+      "target": "172.30.50.20",
+      "scheduled_time_s": 5.0,
+      "destination_port": 8080,
+      "protocol": "tcp"
+    },
+    {
+      "source": "172.30.50.20",
+      "target": "172.30.50.30",
+      "scheduled_time_s": 20.0,
+      "destination_port": 8081,
+      "protocol": "tcp"
+    }
+  ]
+}

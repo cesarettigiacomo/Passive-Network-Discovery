@@ -1,0 +1,4 @@
+window_s,connection_count,observed_nodes,reference_nodes,matched_nodes,node_completeness,node_precision,observed_edges,reference_edges,matched_edges,edge_completeness,edge_precision,expected_edges_in_window,scheduled_edge_completeness,missing_nodes,unexpected_nodes,missing_edges,unexpected_edges,missing_due_edges,edges_not_yet_due
+10,1,2,4,2,0.5,1.0,1,2,1,0.5,1.0,1,1.0,"[""172.30.50.30"", ""172.30.50.40""]",[],"[[""172.30.50.20"", ""172.30.50.30""]]",[],[],[]
+25,2,3,4,3,0.75,1.0,2,2,2,1.0,1.0,2,1.0,"[""172.30.50.40""]",[],[],[],[],[]
+40,2,3,4,3,0.75,1.0,2,2,2,1.0,1.0,2,1.0,"[""172.30.50.40""]",[],[],[],[],[]

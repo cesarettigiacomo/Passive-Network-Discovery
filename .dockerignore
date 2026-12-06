@@ -1,0 +1,11 @@
+.git
+.venv*
+venv
+__pycache__
+*.pyc
+.DS_Store
+__MACOSX
+captures
+docs
+run.json
+.env

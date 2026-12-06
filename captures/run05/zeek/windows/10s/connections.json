@@ -1,0 +1,20 @@
+[
+  {
+    "uid": "ClwYYd2yYUXFy9dJxl",
+    "ts_epoch": 1795617451.680521,
+    "t_relative_s": 5.2443259,
+    "src_ip": "172.30.50.10",
+    "src_port": 37942,
+    "dst_ip": "172.30.50.20",
+    "dst_port": 8080,
+    "protocol": "tcp",
+    "service": "http",
+    "duration_s": 0.0004119873046875,
+    "conn_state": "SF",
+    "orig_pkts": 6,
+    "resp_pkts": 6,
+    "orig_bytes": 89,
+    "resp_bytes": 198,
+    "missed_bytes": 0
+  }
+]

@@ -1,0 +1,40 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d6" for="edge" attr.name="protocol" attr.type="string" />
+  <key id="d5" for="edge" attr.name="destination_port" attr.type="long" />
+  <key id="d4" for="edge" attr.name="scheduled_time_s" attr.type="double" />
+  <key id="d3" for="node" attr.name="role" attr.type="string" />
+  <key id="d2" for="node" attr.name="name" attr.type="string" />
+  <key id="d1" for="graph" attr.name="scope" attr.type="string" />
+  <key id="d0" for="graph" attr.name="kind" attr.type="string" />
+  <graph edgedefault="directed">
+    <node id="172.30.50.10">
+      <data key="d2">client</data>
+      <data key="d3">Client</data>
+    </node>
+    <node id="172.30.50.20">
+      <data key="d2">web</data>
+      <data key="d3">Web Server</data>
+    </node>
+    <node id="172.30.50.30">
+      <data key="d2">database</data>
+      <data key="d3">Database simulator</data>
+    </node>
+    <node id="172.30.50.40">
+      <data key="d2">idle</data>
+      <data key="d3">Idle Node</data>
+    </node>
+    <edge source="172.30.50.10" target="172.30.50.20">
+      <data key="d4">5.0</data>
+      <data key="d5">8080</data>
+      <data key="d6">tcp</data>
+    </edge>
+    <edge source="172.30.50.20" target="172.30.50.30">
+      <data key="d4">20.0</data>
+      <data key="d5">8081</data>
+      <data key="d6">tcp</data>
+    </edge>
+    <data key="d0">reference</data>
+    <data key="d1">scheduled communications over full run</data>
+  </graph>
+</graphml>

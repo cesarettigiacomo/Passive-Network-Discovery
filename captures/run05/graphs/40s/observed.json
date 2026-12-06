@@ -1,0 +1,81 @@
+{
+  "directed": true,
+  "graph": {
+    "kind": "observed",
+    "window_s": 40,
+    "connection_count": 2
+  },
+  "nodes": [
+    {
+      "ip": "172.30.50.10",
+      "first_seen_s": 5.2443259,
+      "connection_count": 1
+    },
+    {
+      "ip": "172.30.50.20",
+      "first_seen_s": 5.2443259,
+      "connection_count": 2
+    },
+    {
+      "ip": "172.30.50.30",
+      "first_seen_s": 20.2291649,
+      "connection_count": 1
+    }
+  ],
+  "edges": [
+    {
+      "source": "172.30.50.10",
+      "target": "172.30.50.20",
+      "weight": 1,
+      "first_seen_s": 5.2443259,
+      "last_connection_start_s": 5.2443259,
+      "protocols": [
+        "tcp"
+      ],
+      "services": [
+        "http"
+      ],
+      "destination_ports": [
+        8080
+      ],
+      "transport_services": [
+        "tcp/8080"
+      ],
+      "orig_pkts": 6,
+      "resp_pkts": 6,
+      "orig_bytes": 89,
+      "resp_bytes": 198,
+      "orig_pkts_known_connections": 1,
+      "resp_pkts_known_connections": 1,
+      "orig_bytes_known_connections": 1,
+      "resp_bytes_known_connections": 1
+    },
+    {
+      "source": "172.30.50.20",
+      "target": "172.30.50.30",
+      "weight": 1,
+      "first_seen_s": 20.2291649,
+      "last_connection_start_s": 20.2291649,
+      "protocols": [
+        "tcp"
+      ],
+      "services": [
+        "http"
+      ],
+      "destination_ports": [
+        8081
+      ],
+      "transport_services": [
+        "tcp/8081"
+      ],
+      "orig_pkts": 6,
+      "resp_pkts": 6,
+      "orig_bytes": 94,
+      "resp_bytes": 211,
+      "orig_pkts_known_connections": 1,
+      "resp_pkts_known_connections": 1,
+      "orig_bytes_known_connections": 1,
+      "resp_bytes_known_connections": 1
+    }
+  ]
+}

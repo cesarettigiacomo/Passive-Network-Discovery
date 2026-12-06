@@ -1,0 +1,7 @@
+{
+  "description": "Ground truth of scheduled communications, not all possible connections",
+  "flows": [
+    {"source": "client", "destination": "web", "time_s": 5, "protocol": "tcp", "destination_port": 8080},
+    {"source": "web", "destination": "database", "time_s": 20, "protocol": "tcp", "destination_port": 8081}
+  ]
+}

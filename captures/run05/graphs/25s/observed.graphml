@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d19" for="edge" attr.name="resp_bytes_known_connections" attr.type="long" />
+  <key id="d18" for="edge" attr.name="orig_bytes_known_connections" attr.type="long" />
+  <key id="d17" for="edge" attr.name="resp_pkts_known_connections" attr.type="long" />
+  <key id="d16" for="edge" attr.name="orig_pkts_known_connections" attr.type="long" />
+  <key id="d15" for="edge" attr.name="resp_bytes" attr.type="long" />
+  <key id="d14" for="edge" attr.name="orig_bytes" attr.type="long" />
+  <key id="d13" for="edge" attr.name="resp_pkts" attr.type="long" />
+  <key id="d12" for="edge" attr.name="orig_pkts" attr.type="long" />
+  <key id="d11" for="edge" attr.name="transport_services" attr.type="string" />
+  <key id="d10" for="edge" attr.name="destination_ports" attr.type="string" />
+  <key id="d9" for="edge" attr.name="services" attr.type="string" />
+  <key id="d8" for="edge" attr.name="protocols" attr.type="string" />
+  <key id="d7" for="edge" attr.name="last_connection_start_s" attr.type="double" />
+  <key id="d6" for="edge" attr.name="first_seen_s" attr.type="double" />
+  <key id="d5" for="edge" attr.name="weight" attr.type="long" />
+  <key id="d4" for="node" attr.name="connection_count" attr.type="long" />
+  <key id="d3" for="node" attr.name="first_seen_s" attr.type="double" />
+  <key id="d2" for="graph" attr.name="connection_count" attr.type="long" />
+  <key id="d1" for="graph" attr.name="window_s" attr.type="long" />
+  <key id="d0" for="graph" attr.name="kind" attr.type="string" />
+  <graph edgedefault="directed">
+    <node id="172.30.50.10">
+      <data key="d3">5.2443259</data>
+      <data key="d4">1</data>
+    </node>
+    <node id="172.30.50.20">
+      <data key="d3">5.2443259</data>
+      <data key="d4">2</data>
+    </node>
+    <node id="172.30.50.30">
+      <data key="d3">20.2291649</data>
+      <data key="d4">1</data>
+    </node>
+    <edge source="172.30.50.10" target="172.30.50.20">
+      <data key="d5">1</data>
+      <data key="d6">5.2443259</data>
+      <data key="d7">5.2443259</data>
+      <data key="d8">["tcp"]</data>
+      <data key="d9">["http"]</data>
+      <data key="d10">[8080]</data>
+      <data key="d11">["tcp/8080"]</data>
+      <data key="d12">6</data>
+      <data key="d13">6</data>
+      <data key="d14">89</data>
+      <data key="d15">198</data>
+      <data key="d16">1</data>
+      <data key="d17">1</data>
+      <data key="d18">1</data>
+      <data key="d19">1</data>
+    </edge>
+    <edge source="172.30.50.20" target="172.30.50.30">
+      <data key="d5">1</data>
+      <data key="d6">20.2291649</data>
+      <data key="d7">20.2291649</data>
+      <data key="d8">["tcp"]</data>
+      <data key="d9">["http"]</data>
+      <data key="d10">[8081]</data>
+      <data key="d11">["tcp/8081"]</data>
+      <data key="d12">6</data>
+      <data key="d13">6</data>
+      <data key="d14">94</data>
+      <data key="d15">211</data>
+      <data key="d16">1</data>
+      <data key="d17">1</data>
+      <data key="d18">1</data>
+      <data key="d19">1</data>
+    </edge>
+    <data key="d0">observed</data>
+    <data key="d1">25</data>
+    <data key="d2">2</data>
+  </graph>
+</graphml>

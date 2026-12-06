@@ -1,0 +1,80 @@
+[
+  {
+    "window_s": 10,
+    "connection_count": 1,
+    "observed_nodes": 2,
+    "reference_nodes": 4,
+    "matched_nodes": 2,
+    "node_completeness": 0.5,
+    "node_precision": 1.0,
+    "observed_edges": 1,
+    "reference_edges": 2,
+    "matched_edges": 1,
+    "edge_completeness": 0.5,
+    "edge_precision": 1.0,
+    "expected_edges_in_window": 1,
+    "scheduled_edge_completeness": 1.0,
+    "missing_nodes": [
+      "172.30.50.30",
+      "172.30.50.40"
+    ],
+    "unexpected_nodes": [],
+    "missing_edges": [
+      [
+        "172.30.50.20",
+        "172.30.50.30"
+      ]
+    ],
+    "unexpected_edges": [],
+    "missing_due_edges": [],
+    "edges_not_yet_due": []
+  },
+  {
+    "window_s": 25,
+    "connection_count": 2,
+    "observed_nodes": 3,
+    "reference_nodes": 4,
+    "matched_nodes": 3,
+    "node_completeness": 0.75,
+    "node_precision": 1.0,
+    "observed_edges": 2,
+    "reference_edges": 2,
+    "matched_edges": 2,
+    "edge_completeness": 1.0,
+    "edge_precision": 1.0,
+    "expected_edges_in_window": 2,
+    "scheduled_edge_completeness": 1.0,
+    "missing_nodes": [
+      "172.30.50.40"
+    ],
+    "unexpected_nodes": [],
+    "missing_edges": [],
+    "unexpected_edges": [],
+    "missing_due_edges": [],
+    "edges_not_yet_due": []
+  },
+  {
+    "window_s": 40,
+    "connection_count": 2,
+    "observed_nodes": 3,
+    "reference_nodes": 4,
+    "matched_nodes": 3,
+    "node_completeness": 0.75,
+    "node_precision": 1.0,
+    "observed_edges": 2,
+    "reference_edges": 2,
+    "matched_edges": 2,
+    "edge_completeness": 1.0,
+    "edge_precision": 1.0,
+    "expected_edges_in_window": 2,
+    "scheduled_edge_completeness": 1.0,
+    "missing_nodes": [
+      "172.30.50.40"
+    ],
+    "unexpected_nodes": [],
+    "missing_edges": [],
+    "unexpected_edges": [],
+    "missing_due_edges": [],
+    "edges_not_yet_due": []
+  }
+]

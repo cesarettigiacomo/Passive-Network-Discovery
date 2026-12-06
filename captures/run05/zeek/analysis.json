@@ -1,0 +1,67 @@
+{
+  "status": "ok",
+  "input_run": "/Users/giacomo/Desktop/Esami/ICTRA/progetto/captures/run05",
+  "t0_epoch": 1795617446.4361951,
+  "capture_mode": "namespaces",
+  "clock_before": {
+    "offset_s": 0.03012561798095703,
+    "uncertainty_s": 0.038678526878356934
+  },
+  "clock_after": {
+    "offset_s": 0.0271909236907959,
+    "uncertainty_s": 0.03567004203796387
+  },
+  "timestamp_policy": "original PCAP timestamps minus host T0; no offset correction",
+  "window_policy": "[T0,T0+W); independent packet prefixes; TCP/UDP endpoints; no inventory filter",
+  "checksum_validation": false,
+  "image": "zeek/zeek:8.0.11",
+  "inputs": {
+    "traffic.pcap": "832ef891948bd752c0a54122b83b90c4a658a5f8369f24974f6d92143c90574b",
+    "run.json": "2322991e50f86a6ebaecfdc82e4b81163eb4a99eacc7e37eb6c267e345c0b97b",
+    "capture.json": "5656ecbf47738399384f59fbf4ab420d5c816424dbcac4744610ef32be41af36"
+  },
+  "windows": [
+    {
+      "window_s": 10,
+      "frames": 12,
+      "transport_connections": 1,
+      "observed_ips": [
+        "172.30.50.10",
+        "172.30.50.20"
+      ],
+      "observed_ip_count": 2,
+      "other_connections": 0
+    },
+    {
+      "window_s": 25,
+      "frames": 28,
+      "transport_connections": 2,
+      "observed_ips": [
+        "172.30.50.10",
+        "172.30.50.20",
+        "172.30.50.30"
+      ],
+      "observed_ip_count": 3,
+      "other_connections": 0
+    },
+    {
+      "window_s": 40,
+      "frames": 32,
+      "transport_connections": 2,
+      "observed_ips": [
+        "172.30.50.10",
+        "172.30.50.20",
+        "172.30.50.30"
+      ],
+      "observed_ip_count": 3,
+      "other_connections": 0
+    }
+  ],
+  "image_id": "sha256:3882d4b46fa82993ecb50b8881389fe4e40e8e2ba77547402f72b65a5a89591b",
+  "image_repo_digests": [
+    "zeek/zeek@sha256:3882d4b46fa82993ecb50b8881389fe4e40e8e2ba77547402f72b65a5a89591b"
+  ],
+  "image_architecture": "arm64",
+  "zeek_version": "/usr/local/zeek/bin/zeek version 8.0.11",
+  "lab_check": "PASS: expected flows, timing, bidirectional payload, normal TCP closure; no idle or extra transport endpoints"
+}
