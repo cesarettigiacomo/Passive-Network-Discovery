@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture the existing four-node Compose experiment on Docker Desktop or Linux."""
+"""Capture the existing five-node Compose experiment on Docker Desktop or Linux."""
 import argparse
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ import time
 import uuid
 
 from verify_lab import COMPOSE, ROOT, verify, require, invoke
-from verify_capture import decode_tcp, validate
+from verify_capture import decode_tcp, validate, validate_system
 from pcap_merge import merge, read_pcap
 
 IMAGE = 'pnd-capture:local'
@@ -101,7 +101,7 @@ def check_raw(paths, run, inventory):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--run-dir', type=Path, default=ROOT/'captures'/'run01')
+    p.add_argument('--run-dir', type=Path, required=True)
     p.add_argument('--mode', choices=['auto', 'bridge', 'namespaces'], default='auto')
     args = p.parse_args()
     directory = args.run_dir.resolve()
@@ -126,15 +126,15 @@ def main():
             mode = 'bridge' if available else 'namespaces'
         manifest['mode'] = mode
         print(f'Capture mode: {mode}', flush=True)
-        macs = {}
+        macs = {node['name']: invoke(COMPOSE + ['exec', '-T', node['name'], 'python', '-c',
+                    'print(open("/sys/class/net/eth0/address").read().strip())'])
+                for node in inventory['nodes']}
         if mode == 'bridge':
             plan = [('bridge', 'host', inventory['bridge'])]
         else:
             plan = []
             for node in inventory['nodes']:
                 label = node['name']; cid = before[label]['id']
-                macs[label] = invoke(COMPOSE + ['exec', '-T', label, 'python', '-c',
-                    'print(open("/sys/class/net/eth0/address").read().strip())'])
                 plan.append((label, 'container:'+cid, 'eth0'))
         manifest['macs'] = macs
         manifest['clock_before'] = clock_check()
@@ -162,6 +162,7 @@ def main():
             manifest['merge'] = merge(inputs, macs, directory/'traffic.pcap')
         subprocess.run([sys.executable, str(ROOT/'verify_capture.py'), str(directory/'traffic.pcap'), str(directory/'run.json')],
                        cwd=ROOT, check=True, timeout=30)
+        manifest['system_check'] = validate_system(directory/'traffic.pcap', list(inputs.values()), run, inventory, macs)
         manifest['status'] = 'ok'
     except (Exception, KeyboardInterrupt) as exc:
         manifest['error'] = str(exc) or type(exc).__name__
@@ -170,7 +171,7 @@ def main():
         print('FAIL: ' + manifest['error'], file=sys.stderr)
     finally:
         for label, name in active.items():
-            # Do not remove or stop any of the four lab containers.
+            # Do not remove or stop any of the five lab containers.
             try:
                 p = subprocess.run(DOCKER + ['rm', '-f', name], capture_output=True, text=True, timeout=20)
                 if p.returncode and 'No such container' not in p.stderr:

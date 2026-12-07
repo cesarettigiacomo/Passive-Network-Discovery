@@ -4,9 +4,30 @@
   "subnet": "172.30.50.0/24",
   "gateway": "172.30.50.1",
   "nodes": [
-    {"name": "client", "role": "Client", "ip": "172.30.50.10"},
-    {"name": "web", "role": "Web Server", "ip": "172.30.50.20"},
-    {"name": "database", "role": "Database simulator", "ip": "172.30.50.30"},
-    {"name": "idle", "role": "Idle Node", "ip": "172.30.50.40"}
+    {
+      "name": "client",
+      "role": "Client",
+      "ip": "172.30.50.10"
+    },
+    {
+      "name": "web",
+      "role": "Web Server",
+      "ip": "172.30.50.20"
+    },
+    {
+      "name": "database",
+      "role": "Database simulator",
+      "ip": "172.30.50.30"
+    },
+    {
+      "name": "idle",
+      "role": "Idle Node",
+      "ip": "172.30.50.40"
+    },
+    {
+      "name": "silent",
+      "role": "Silent Node",
+      "ip": "172.30.50.50"
+    }
   ]
 }

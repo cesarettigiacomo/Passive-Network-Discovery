@@ -2,7 +2,7 @@
 """Offline Zeek analysis of independently truncated experiment PCAPs."""
 import argparse
 import csv
-from decimal import Decimal, ROUND_CEILING
+from decimal import Decimal
 import hashlib
 import ipaddress
 import json
@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 from pcap_merge import read_pcap, write_pcap
+from arp_discovery import epoch_ns, extract_arp
 
 ROOT = Path(__file__).resolve().parent
 IMAGE = 'zeek/zeek:8.0.11'
@@ -33,10 +34,6 @@ def sha256(path):
         for chunk in iter(lambda: f.read(1024*1024), b''):
             h.update(chunk)
     return h.hexdigest()
-
-
-def epoch_ns(value):
-    return int((Decimal(str(value))*10**9).to_integral_value(rounding=ROUND_CEILING))
 
 
 def split_windows(pcap, t0, out, windows=WINDOWS):
@@ -117,8 +114,8 @@ def summarize(window, frames, rows, other):
 def check_lab(by_window, inventory):
     """Post-analysis assertion only. Never feeds discovery or filters records."""
     ips = {n['name']:n['ip'] for n in inventory['nodes']}
-    if len(ips) != 4 or len(set(ips.values())) != 4:
-        raise ValueError('Expected four distinct inventory nodes')
+    if set(ips) != {'client','web','database','idle','silent'} or len(set(ips.values())) != 5:
+        raise ValueError('Expected five distinct inventory nodes')
     expected = [(ips['client'],ips['web'],8080,'tcp',5),
                 (ips['web'],ips['database'],8081,'tcp',20)]
     for w, rows in sorted(by_window.items()):
@@ -133,7 +130,7 @@ def check_lab(by_window, inventory):
             if r['conn_state'] != 'SF' or not (r['orig_pkts'] and r['resp_pkts'] and
                     r['orig_bytes'] and r['resp_bytes']) or r['missed_bytes'] not in (0,None):
                 raise ValueError(f'{w}s: connection not normally completed or missing payload: {r}')
-    return 'PASS: expected flows, timing, bidirectional payload, normal TCP closure; no idle or extra transport endpoints'
+    return 'PASS: expected flows, timing, bidirectional payload, normal TCP closure; no idle, silent or extra transport endpoints'
 
 
 def run_command(args, timeout=120):
@@ -172,7 +169,7 @@ def zeek_run(pcap, logs, image_id, ignore_checksums):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--run-dir',type=Path,default=ROOT/'captures'/'run05')
+    ap.add_argument('--run-dir',type=Path,required=True)
     ap.add_argument('--output-dir',type=Path,help='New directory (default: RUN_DIR/zeek)')
     ap.add_argument('--image',default=IMAGE)
     ap.add_argument('--strict-checksums',action='store_true',help='Do not pass Zeek -C')
@@ -184,6 +181,8 @@ def main():
     run, cap = [json.loads(p.read_text()) for p in (run_path,cap_path)]
     if run.get('status')!='ok' or run.get('duration_s')!=40 or cap.get('status')!='ok':
         raise ValueError('Expected successful phase 1/2 metadata for 40-second run')
+    if 'system_check' not in cap:
+        raise ValueError('Expected extended capture metadata; use a fresh five-node run, not the archived four-node experiment')
     t0 = run['t0_epoch']
     if not isinstance(t0,(int,float)) or not math.isfinite(t0) or t0<=0:
         raise ValueError('Invalid T0')
@@ -192,7 +191,8 @@ def main():
     meta = {'status':'failed','input_run':str(directory),'t0_epoch':t0,
             'capture_mode':cap.get('mode'),'clock_before':cap.get('clock_before'),
             'clock_after':cap.get('clock_after'),'timestamp_policy':'original PCAP timestamps minus host T0; no offset correction',
-            'window_policy':'[T0,T0+W); independent packet prefixes; TCP/UDP endpoints; no inventory filter',
+            'window_policy':'[T0,T0+W); independent packet prefixes; TCP/UDP endpoints and ARP sender evidence; no inventory filter',
+            'arp_evidence':True,
             'checksum_validation':args.strict_checksums,'image':args.image,
             'inputs':{},'windows':[]}
     try:
@@ -204,6 +204,7 @@ def main():
         meta['zeek_version'] = version_out or version_err
         print(meta['zeek_version'],flush=True)
         by_window={}
+        arp_by_window={}
         for w in WINDOWS:
             folder=out/'windows'/f'{w}s'
             logs=folder/'logs'
@@ -211,15 +212,29 @@ def main():
             rows,other=parse_conn(logs/'conn.log',t0,w)
             export_connections(folder,rows,other)
             by_window[w]=rows
+            arp = extract_arp(folder/'traffic.pcap', epoch_ns(t0), epoch_ns(Decimal(str(t0))+w))
+            dump_json(folder/'arp_evidence.json', arp)
+            arp_by_window[w] = arp
             summary=summarize(w,frames[w],rows,other)
+            summary['arp_sender_ips'] = sorted({r['sender_ip'] for r in arp})
+            summary['extended_ips'] = sorted(set(summary['observed_ips']) | set(summary['arp_sender_ips']))
+            summary['extended_ip_count'] = len(summary['extended_ips'])
             meta['windows'].append(summary)
             print(f'{w:2}s: frames: {frames[w]}, TCP/UDP connections: {len(rows)}, IPs: {summary["observed_ip_count"]}',flush=True)
+            print(f'  ARP sender IPs: {len(summary["arp_sender_ips"])}; TCP/UDP + ARP IPs: {summary["extended_ip_count"]}', flush=True)
             for r in rows:
                 print(f'  T={r["t_relative_s"]:.3f}s {r["src_ip"]}:{r["src_port"]} -> {r["dst_ip"]}:{r["dst_port"]} {r["protocol"]} {r["service"] or "-"}')
         dump_json(out/'summary.json',meta['windows'])
         if args.check_lab:
             meta['lab_check']=check_lab(by_window,json.loads(args.inventory.read_text()))
             print(meta['lab_check'],flush=True)
+            inv = json.loads(args.inventory.read_text())
+            ips = {n['name']: n['ip'] for n in inv['nodes']}
+            for w, evidence in arp_by_window.items():
+                senders = {r['sender_ip'] for r in evidence}
+                if (ips['idle'] in senders) != (w == 40) or ips['silent'] in senders:
+                    raise ValueError(f'{w}s: unexpected Idle/Silent ARP visibility')
+            print('PASS: Idle Node observed via ARP only in 40s window; Silent Node not observed', flush=True)
         meta['status']='ok'
     except (Exception,KeyboardInterrupt) as exc:
         meta['error']=str(exc) or type(exc).__name__

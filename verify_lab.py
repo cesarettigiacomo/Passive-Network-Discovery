@@ -30,7 +30,7 @@ def verify():
     require(any(c.get('Subnet') == inventory['subnet'] and c.get('Gateway') == inventory['gateway']
                 for c in network['IPAM']['Config']), 'Unexpected subnet or gateway')
     members = network.get('Containers') or {}
-    require(len(members) == len(inventory['nodes']) == 4, 'Network must have exactly four containers')
+    require(len(members) == len(inventory['nodes']) == 5, 'Network must have exactly five containers')
     snapshot = {}
     for node in inventory['nodes']:
         name, ip = node['name'], node['ip']
@@ -48,10 +48,12 @@ def verify():
                 f'{name}: unexpected healthcheck')
         require(hc['ReadonlyRootfs'] and any(cap.removeprefix('CAP_') == 'ALL' for cap in (hc.get('CapDrop') or []))
                 and config['User'] == '10001:10001', f'{name}: hardening mismatch')
+        added = {cap.removeprefix('CAP_') for cap in (hc.get('CapAdd') or [])}
+        require(added == ({'NET_RAW'} if name == 'idle' else set()), f'{name}: unexpected added capabilities')
         print(f'{name:10} {ip:15} ' + invoke(COMPOSE + ['exec', '-T', name, 'python', '/app/lab.py', 'check', name]), flush=True)
         snapshot[name] = {'id': cid, 'started_at': state['StartedAt'],
                           'restart_count': c['RestartCount'], 'ip': ip}
-    print('OK: four nodes, correct IPs, isolated bridge, no active probes.', flush=True)
+    print('OK: five nodes, correct IPs, isolated bridge, no active probes.', flush=True)
     return snapshot
 
 
