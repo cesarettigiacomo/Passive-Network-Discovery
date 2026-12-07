@@ -45,7 +45,9 @@ class CaptureTests(unittest.TestCase):
                         {'scheduled_s': 5, 'service': 'client', 'action': 'request-web',
                          'response': {'service': 'web', 'status': 'ok'}},
                         {'scheduled_s': 20, 'service': 'web', 'action': 'trigger-db',
-                         'response': {'service': 'database-simulator', 'result': 42}}]}
+                         'response': {'service': 'database-simulator', 'result': 42}},
+                        {'scheduled_s': 30, 'service': 'idle', 'action': 'announce-arp',
+                         'response': {'protocol': 'arp', 'kind': 'announcement', 'ip': '172.30.50.40'}}]}
 
     def flow(self, a, b, port, t, source_port=40000):
         a, b = f'172.30.50.{a}.{source_port}', f'172.30.50.{b}.{port}'

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Build directed communication graphs from phase 3 Zeek exports; evaluate separately."""
+"""Compare transport graphs with ARP-enriched asset graphs; evaluate separately."""
 import argparse
 import csv
 import hashlib
 import ipaddress
 import json
 import math
+import re
 from pathlib import Path
 import sys
 import networkx as nx
@@ -94,6 +95,32 @@ def build_graph(rows, window):
     return g
 
 
+def extend_graph(baseline, evidence, window):
+    """Add IP nodes from observed ARP senders; never add application edges."""
+    if not isinstance(evidence, list):
+        raise ValueError('arp_evidence.json must contain a list')
+    g = baseline.copy()
+    g.graph['kind'] = 'observed_tcp_udp_arp'
+    for node in g:
+        g.nodes[node].update(evidence_sources=['tcp_udp'], arp_sender_macs=[], arp_observations=0)
+    for r in evidence:
+        addr, t, mac = ip(r['sender_ip']), r['t_relative_s'], r['sender_mac']
+        address = ipaddress.ip_address(addr)
+        if (address.version != 4 or address.is_unspecified or address.is_multicast or address.is_loopback
+                or int(address) == 0xffffffff or not finite(t) or not 0 <= t < window
+                or not isinstance(mac, str) or not re.fullmatch(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}', mac)):
+            raise ValueError('Invalid ARP sender evidence')
+        if addr not in g:
+            g.add_node(addr, first_seen_s=float(t), connection_count=0,
+                       evidence_sources=[], arp_sender_macs=[], arp_observations=0)
+        attrs = g.nodes[addr]
+        attrs['first_seen_s'] = min(attrs['first_seen_s'], float(t))
+        attrs['evidence_sources'] = sorted(set(attrs['evidence_sources']) | {'arp'})
+        attrs['arp_sender_macs'] = sorted(set(attrs['arp_sender_macs']) | {mac})
+        attrs['arp_observations'] += 1
+    return g
+
+
 def build_reference(inventory, schedule):
     """Known assets and programmed flows, NOT all possible network reachability."""
     g = nx.DiGraph(kind='reference', scope='scheduled communications over full run')
@@ -156,47 +183,69 @@ def run(zeek_dir, inventory_path, schedule_path, out, figures=True):
     meta = read_json(zeek_dir/'analysis.json')
     if meta.get('status') != 'ok':
         raise ValueError('Phase 3 analysis is not marked ok')
+    if meta.get('arp_evidence') is not True:
+        raise ValueError('This branch requires a new analysis with ARP evidence; use a new run directory')
     summary = read_json(zeek_dir/'summary.json')
     if [s['window_s'] for s in summary] != list(WINDOWS):
         raise ValueError('Expected Zeek windows 10, 25, 40 seconds')
     out.mkdir(parents=True,exist_ok=False)
     manifest = {'status':'failed','networkx_version':nx.__version__, 'zeek_version':meta.get('zeek_version'),
-                'source':str(zeek_dir.resolve()),'inputs':{},'model':'TCP/UDP directed IP-pair graph; Zeek originator direction; reference is scheduled flows, not reachability'}
+                'source':str(zeek_dir.resolve()),'inputs':{},'model':'TCP/UDP directed IP-pair graph plus optional ARP sender nodes; edges remain TCP/UDP; reference is scheduled flows, not reachability'}
     try:
         manifest['inputs'] = {n:digest(zeek_dir/n) for n in ('analysis.json','summary.json')}
-        graphs = {}
+        graphs, extended = {}, {}
         for w,s in zip(WINDOWS,summary):
             p = zeek_dir/'windows'/f'{w}s'/'connections.json'
             manifest['inputs'][str(p.relative_to(zeek_dir))] = digest(p)
             g = build_graph(read_json(p),w)
             if (g.graph['connection_count'] != s['transport_connections'] or len(g) != s['observed_ip_count'] or set(g) != set(s['observed_ips'])):
                 raise ValueError(f'{w}s: graph inconsistent with Zeek summary')
+            arp_path = p.with_name('arp_evidence.json')
+            manifest['inputs'][str(arp_path.relative_to(zeek_dir))] = digest(arp_path)
+            ext = extend_graph(g, read_json(arp_path), w)
+            if set(ext) != set(s['extended_ips']) or len(ext) != s['extended_ip_count']:
+                raise ValueError(f'{w}s: extended graph inconsistent with analysis summary')
             graphs[w] = g
+            extended[w] = ext
             folder = out/f'{w}s';folder.mkdir()
             export_graph(g,folder,'observed')
+            export_graph(ext,folder,'observed_extended')
         # Only now open ground truth, never used to construct observed graphs.
         ref = build_reference(read_json(inventory_path),read_json(schedule_path))
         manifest['reference_inputs'] = {'inventory':digest(inventory_path),'schedule':digest(schedule_path)}
         export_graph(ref,out,'reference')
         metrics = [evaluate(g,ref,w) for w,g in graphs.items()]
+        extended_metrics = [evaluate(g,ref,w) for w,g in extended.items()]
         dump(out/'metrics.json',metrics)
+        dump(out/'metrics_extended.json',extended_metrics)
+        with (out/'comparison.csv').open('w',newline='',encoding='utf-8') as f:
+            fields = ['mode','window_s','matched_nodes','reference_nodes','node_completeness','matched_edges','reference_edges','edge_completeness','missing_nodes','unexpected_nodes']
+            writer = csv.DictWriter(f, fieldnames=fields); writer.writeheader()
+            for mode, series in [('tcp_udp', metrics), ('tcp_udp_arp', extended_metrics)]:
+                for m in series:
+                    writer.writerow({'mode':mode, **{k:json.dumps(m[k]) if isinstance(m[k],list) else m[k] for k in fields[1:]}})
         with (out/'metrics.csv').open('w',newline='',encoding='utf-8') as f:
             writer=csv.DictWriter(f,fieldnames=list(metrics[0]));writer.writeheader()
             for m in metrics:
                 writer.writerow({k:json.dumps(v) if isinstance(v,list) else v for k,v in m.items()})
-        manifest['cumulative_warnings'] = [f'{a}s -> {b}s: nodes/edges disappeared; inspect independent Zeek interpretations'
-            for a,b in zip(WINDOWS,WINDOWS[1:]) if not (set(graphs[a]) <= set(graphs[b]) and set(graphs[a].edges) <= set(graphs[b].edges))]
-        for m in metrics:
-            print(f'{m["window_s"]:2}s: {m["observed_nodes"]}/{m["reference_nodes"]} nodes ({pct(m["node_completeness"])}), '
-                  f'{m["observed_edges"]}/{m["reference_edges"]} edges ({pct(m["edge_completeness"])}), connections: {m["connection_count"]}')
+        manifest['cumulative_warnings'] = [f'{mode} {a}s -> {b}s: nodes/edges disappeared; inspect independent interpretations'
+            for mode, series in [('tcp_udp', graphs), ('tcp_udp_arp', extended)]
+            for a,b in zip(WINDOWS,WINDOWS[1:]) if not (set(series[a]) <= set(series[b]) and set(series[a].edges) <= set(series[b].edges))]
+        for m, ext in zip(metrics, extended_metrics):
+            print(f'{m["window_s"]:2}s: {m["matched_nodes"]}/{m["reference_nodes"]} nodes ({pct(m["node_completeness"])}), '
+                  f'{m["matched_edges"]}/{m["reference_edges"]} edges ({pct(m["edge_completeness"])}), connections: {m["connection_count"]}')
             print('  Missing assets:', ', '.join(m['missing_nodes']) or '-')
+            print(f'  TCP/UDP + ARP: {ext["matched_nodes"]}/{ext["reference_nodes"]} assets ({pct(ext["node_completeness"])}); same transport edges')
+            print('  Extended missing assets:', ', '.join(ext['missing_nodes']) or '-')
+            if ext['unexpected_nodes']:
+                print('  Extended unexpected assets:', ', '.join(ext['unexpected_nodes']))
             if m['unexpected_nodes'] or m['unexpected_edges']:
                 print('  Unexpected:',m['unexpected_nodes'],m['unexpected_edges'])
         for warning in manifest['cumulative_warnings']:
             print('WARNING:',warning)
         if figures:
             from plot_graphs import render
-            manifest['matplotlib_version'] = render(graphs,ref,metrics,out)
+            manifest['matplotlib_version'] = render(graphs,ref,metrics,out,extended,extended_metrics)
         manifest['status']='ok'
     except (Exception,KeyboardInterrupt) as exc:
         manifest['error']=str(exc) or type(exc).__name__
@@ -208,7 +257,7 @@ def run(zeek_dir, inventory_path, schedule_path, out, figures=True):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--run-dir',type=Path,default=ROOT/'captures'/'run05')
+    p.add_argument('--run-dir',type=Path,required=True)
     p.add_argument('--zeek-dir',type=Path,help='Alternative phase 3 directory')
     p.add_argument('--output-dir',type=Path,help='New directory; default RUN_DIR/graphs')
     p.add_argument('--inventory',type=Path,default=ROOT/'inventory.json')

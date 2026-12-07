@@ -34,10 +34,18 @@ services:
         ipv4_address: 172.30.50.30
   idle:
     <<: *common
+    # Only the scheduled ARP simulator runs as root with NET_RAW.
+    cap_add: [NET_RAW]
     command: [idle, idle]
     networks:
       lab:
         ipv4_address: 172.30.50.40
+  silent:
+    <<: *common
+    command: [idle, silent]
+    networks:
+      lab:
+        ipv4_address: 172.30.50.50
 
 networks:
   lab:

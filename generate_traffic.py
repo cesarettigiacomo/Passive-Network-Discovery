@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host scheduler: two explicit transactions, at T+5 and T+20, end at T+40."""
+"""Host scheduler: two HTTP transactions, one simulated ARP announcement, end at T+40."""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -33,7 +33,8 @@ def main():
             run['t0_utc'] = datetime.fromtimestamp(run['t0_epoch'], timezone.utc).isoformat()
             print(f"T=0.000s | {run['t0_utc']} | no scheduled traffic yet", flush=True)
             for target, service, action in [(5, 'client', 'request-web'),
-                                             (20, 'web', 'trigger-db')]:
+                                             (20, 'web', 'trigger-db'),
+                                             (30, 'idle', 'announce-arp')]:
                 wait_until(t0 + target)
                 event = {'scheduled_s': target, 'service': service, 'action': action,
                          'dispatch_s': time.monotonic() - t0}
@@ -41,7 +42,9 @@ def main():
                 print(f"T={event['dispatch_s']:.3f}s | {service}: {action}", flush=True)
                 if event['dispatch_s'] > target + 2:
                     raise RuntimeError('Scheduler missed the dispatch window')
-                proc = subprocess.run(COMPOSE + ['exec', '-T', service, 'python', '/app/lab.py', action],
+                # Only this lab traffic generator uses the Idle Node's NET_RAW capability.
+                user = ['-u', '0:0'] if action == 'announce-arp' else []
+                proc = subprocess.run(COMPOSE + ['exec', '-T', *user, service, 'python', '/app/lab.py', action],
                                       check=True, timeout=10, cwd=ROOT, text=True, capture_output=True)
                 event['response'] = json.loads(proc.stdout)
                 event['completed_s'] = time.monotonic() - t0

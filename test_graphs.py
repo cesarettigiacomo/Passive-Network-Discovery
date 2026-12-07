@@ -3,11 +3,11 @@ from pathlib import Path
 import tempfile
 import unittest
 import networkx as nx
-from build_graphs import build_graph,build_reference,evaluate,export_graph,run
+from build_graphs import build_graph,build_reference,evaluate,export_graph,run,extend_graph
 
 ROOT=Path(__file__).resolve().parent
-A,B,C,D=[f'172.30.50.{n}' for n in (10,20,30,40)]
-INV={'gateway':'172.30.50.1','nodes':[{'name':n,'role':n,'ip':i} for n,i in zip(('client','web','database','idle'),(A,B,C,D))]}
+A,B,C,D,E=[f'172.30.50.{n}' for n in (10,20,30,40,50)]
+INV={'gateway':'172.30.50.1','nodes':[{'name':n,'role':n,'ip':i} for n,i in zip(('client','web','database','idle','silent'),(A,B,C,D,E))]}
 SCHEDULE=json.loads((ROOT/'reference_flows.json').read_text())
 def row(uid='c1',src=A,dst=B,t=5.244,port=8080):
     return dict(uid=uid,src_ip=src,dst_ip=dst,src_port=37942,dst_port=port,t_relative_s=t,protocol='tcp',service='http',orig_pkts=6,resp_pkts=6,orig_bytes=89,resp_bytes=100)
@@ -15,7 +15,7 @@ def row(uid='c1',src=A,dst=B,t=5.244,port=8080):
 class Tests(unittest.TestCase):
     def test_expected_metrics(self):
         ref=build_reference(INV,SCHEDULE)
-        for w,rows,n,e in [(10,[row()],.5,.5),(25,[row(),row('c2',B,C,20.229,8081)],.75,1),(40,[row(),row('c3',B,C,20.229,8081)],.75,1)]:
+        for w,rows,n,e in [(10,[row()],.4,.5),(25,[row(),row('c2',B,C,20.229,8081)],.6,1),(40,[row(),row('c3',B,C,20.229,8081)],.6,1)]:
             m=evaluate(build_graph(rows,w),ref,w)
             self.assertEqual((m['node_completeness'],m['edge_completeness'],m['scheduled_edge_completeness']),(n,e,1))
     def test_no_inventory_leak(self):
@@ -43,14 +43,17 @@ class Tests(unittest.TestCase):
             self.assertTrue(g.is_directed());self.assertEqual(g[A][B]['weight'],1)
     def test_pipeline(self):
         with tempfile.TemporaryDirectory() as t:
-            p=Path(t);z=p/'zeek';z.mkdir();(z/'analysis.json').write_text('{"status":"ok"}');summary=[]
+            p=Path(t);z=p/'zeek';z.mkdir();(z/'analysis.json').write_text('{"status":"ok","arp_evidence":true}');summary=[]
             for w in (10,25,40):
                 rows=[row()]+([row('c2',B,C,20.229,8081)] if w>10 else [])
                 f=z/'windows'/f'{w}s';f.mkdir(parents=True);(f/'connections.json').write_text(json.dumps(rows))
-                g=build_graph(rows,w);summary.append(dict(window_s=w,transport_connections=len(rows),observed_ip_count=len(g),observed_ips=list(g)))
+                evidence=[{'sender_ip':D,'sender_mac':'02:00:00:00:00:40','t_relative_s':30.1}] if w==40 else []
+                (f/'arp_evidence.json').write_text(json.dumps(evidence))
+                g=build_graph(rows,w); ext=extend_graph(g,evidence,w)
+                summary.append(dict(window_s=w,transport_connections=len(rows),observed_ip_count=len(g),observed_ips=list(g),extended_ip_count=len(ext),extended_ips=list(ext)))
             (z/'summary.json').write_text(json.dumps(summary));inv=p/'inventory.json';inv.write_text(json.dumps(INV));out=p/'graphs'
             m=run(z,inv,ROOT/'reference_flows.json',out)
-            self.assertEqual(m[-1]['node_completeness'],.75);self.assertTrue((out/'topology_comparison.png').exists());self.assertTrue((out/'completeness.svg').exists())
+            self.assertEqual(m[-1]['node_completeness'],.6);self.assertEqual(json.loads((out/'metrics_extended.json').read_text())[-1]['node_completeness'],.8);self.assertTrue((out/'discovery_comparison.png').exists());self.assertTrue((out/'topology_comparison.png').exists());self.assertTrue((out/'completeness.svg').exists())
             self.assertEqual(json.loads((out/'graph_analysis.json').read_text())['status'],'ok')
             with self.assertRaises(FileExistsError):run(z,inv,ROOT/'reference_flows.json',out,False)
 if __name__=='__main__':unittest.main()

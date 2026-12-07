@@ -9,6 +9,8 @@ import subprocess
 import sys
 
 from verify_lab import ROOT, require
+from arp_discovery import extract_arp, mac_text, epoch_ns
+from pcap_merge import read_pcap
 
 TCP_LINE = re.compile(
     r'^(\d+(?:\.\d+)?)\s+IP\s+([\d.]+)\.(\d+)\s+>\s+'
@@ -27,14 +29,17 @@ def decode_tcp(pcap, bpf):
 def validate(lines, run, inventory, tolerance=2.0):
     require(run.get('status') == 'ok' and run.get('duration_s') == 40,
             'Run metadata missing or failed')
-    require(run['before'] == run['after'] and len(run['before']) == 4,
+    require(run['before'] == run['after'] and set(run['before']) == {n['name'] for n in inventory['nodes']},
             'Container identity changed or missing')
     require([(e['scheduled_s'], e['service'], e['action']) for e in run['events']]
-            == [(5, 'client', 'request-web'), (20, 'web', 'trigger-db')], 'Wrong schedule')
+            == [(5, 'client', 'request-web'), (20, 'web', 'trigger-db'),
+                (30, 'idle', 'announce-arp')], 'Wrong schedule')
     require(run['events'][0]['response'] == {'service': 'web', 'status': 'ok'} and
             run['events'][1]['response'] == {'service': 'database-simulator', 'result': 42},
             'Unexpected application responses in run metadata')
     ip = {n['name']: n['ip'] for n in inventory['nodes']}
+    require(run['events'][2]['response'] == {'protocol': 'arp', 'kind': 'announcement', 'ip': ip['idle']},
+            'Unexpected ARP generator response')
     expected = [(ip['client'], ip['web'], 8080, 5),
                 (ip['web'], ip['database'], 8081, 20)]
     flows = defaultdict(list)
@@ -47,6 +52,7 @@ def validate(lines, run, inventory, tolerance=2.0):
         elapsed = float(timestamp) - t0
         require(-0.001 <= elapsed <= 40.001, f'TCP outside experiment: {line}')
         require(ip['idle'] not in (src, dst), f'Idle node involved in TCP: {line}')
+        require(ip['silent'] not in (src, dst), f'Silent node involved in TCP: {line}')
         candidates = []
         for a, b, port, target in expected:
             if (src, dst, dport) == (a, b, port):
@@ -81,6 +87,31 @@ def validate(lines, run, inventory, tolerance=2.0):
     return result
 
 
+def validate_system(pcap, raw_paths, run, inventory, macs):
+    """Post-capture ground-truth checks, separate from the discovery algorithm."""
+    nodes = {n['name']: n['ip'] for n in inventory['nodes']}
+    require(set(macs) == set(nodes), 'Missing MAC identities for system verification')
+    start = epoch_ns(run['t0_epoch'])
+    end = start + 40 * 10**9
+    idle_mac, silent_mac = (macs[n].lower() for n in ('idle', 'silent'))
+    evidence = extract_arp(pcap, start, end)
+    idle = [r for r in evidence if r['sender_ip'] == nodes['idle']]
+    require(idle and all(r['sender_mac'] == idle_mac for r in idle), 'Idle ARP sender not verified')
+    require(all(r['t_relative_s'] >= 25 for r in idle), 'Idle ARP unexpectedly visible before 25s')
+    announced = [r for r in idle if r['announcement'] and 29.75 <= r['t_relative_s'] <= 32]
+    require(announced, 'Missing scheduled Idle Node ARP announcement at 30s')
+    require(not any(r['sender_ip'] == nodes['silent'] for r in evidence), 'Silent IP seen as ARP sender')
+    # Check all raw observations as well as merged output; received broadcast
+    # frames are allowed. Silence refers to frames sourced by the silent MAC.
+    for path in [pcap, *raw_paths]:
+        require(not any(start <= stamp < end and mac_text(frame[6:12]) == silent_mac
+                        for stamp, frame in read_pcap(path)),
+                f'Silent Node originated an Ethernet frame in {path}')
+    first = announced[0]['t_relative_s']
+    print(f'PASS T={first:.3f}s: Idle Node ARP announcement; no Silent Node source frames', flush=True)
+    return {'idle_arp_announcement_s': first, 'silent_source_frames': 0}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('pcap', type=Path)
@@ -98,10 +129,15 @@ def main():
         # Count separately, including any incidental ARP or IPv6 control traffic.
         arp = decode_tcp(args.pcap, 'arp')
         non_transport = decode_tcp(args.pcap, 'not (arp or (ip and (tcp or udp)) or (ip6 and (tcp or udp)))')
-        print(f'Background: {len(arp)} ARP, {len(non_transport)} other non-TCP/UDP packets (not asset flows)')
+        print(f'System traffic: {len(arp)} ARP, {len(non_transport)} other non-TCP/UDP packets (not transport flows)')
         for src, dst, port, first, count in validate(tcp, run, inventory, args.tolerance):
             print(f'PASS T={first:.3f}s {src} -> {dst}:{port} ({count} TCP packets)')
-        print('PASS: 2 expected TCP connections, correct sequence, no idle TCP/UDP, four unchanged containers.')
+        print('PASS: 2 expected TCP connections, correct sequence, no idle/silent TCP/UDP, five unchanged containers.')
+        manifest_path = args.pcap.parent / 'capture.json'
+        if manifest_path.exists():
+            manifest = json.loads(manifest_path.read_text())
+            validate_system(args.pcap, list((args.pcap.parent/'raw').glob('*.pcap')),
+                            run, inventory, manifest['macs'])
         return 0
     except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         print(f'FAIL: {exc}', file=sys.stderr)

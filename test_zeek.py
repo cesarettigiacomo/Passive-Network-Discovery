@@ -10,7 +10,7 @@ from pcap_merge import read_pcap, write_pcap
 
 T0=1795617446.436521
 INVENTORY={'nodes':[{'name':n,'ip':f'172.30.50.{i}'} for n,i in
-                    [('client',10),('web',20),('database',30),('idle',40)]]}
+                    [('client',10),('web',20),('database',30),('idle',40),('silent',50)]]}
 
 
 def conn(uid='C1', elapsed=5.244, src='172.30.50.10', dst='172.30.50.20', port=8080):

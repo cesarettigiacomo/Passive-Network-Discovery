@@ -1,15 +1,17 @@
-"""Minimal services. No spontaneous network requests or external dependencies."""
+"""Minimal services and an explicitly scheduled ARP announcement."""
 import argparse
 import http.client
 import json
 import os
 import socket
 import socketserver
+import struct
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 WEB_IP, WEB_PORT = '172.30.50.20', 8080
 DB_IP, DB_PORT = '172.30.50.30', 8081
+IDLE_IP = '172.30.50.40'
 CONTROL = '/tmp/lab-control.sock'
 TIMEOUT = 4
 
@@ -132,6 +134,36 @@ def serve(role):
             server.serve_forever()
 
 
+def arp_announcement_frame(mac, address):
+    """Ethernet broadcast ARP announcement (request, sender IP == target IP)."""
+    if len(mac) != 6 or mac[0] & 1 or mac == bytes(6):
+        raise ValueError('Expected a unicast interface MAC')
+    ip = socket.inet_aton(address)
+    ethernet = b'\xff' * 6 + mac + b'\x08\x06'
+    arp = struct.pack('!HHBBH6s4s6s4s', 1, 0x0800, 6, 4, 1,
+                      mac, ip, bytes(6), ip)
+    return (ethernet + arp).ljust(60, b'\x00')
+
+
+def announce_arp():
+    """Simulate one host-originated system announcement, not a discovery probe."""
+    import fcntl  # Linux container only
+    interface = 'eth0'
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as control:
+        req = struct.pack('256s', interface.encode())
+        address = socket.inet_ntoa(fcntl.ioctl(control.fileno(), 0x8915, req)[20:24])
+    if address != IDLE_IP:
+        raise RuntimeError(f'ARP simulator must run on Idle Node, got {address}')
+    with open(f'/sys/class/net/{interface}/address', encoding='ascii') as f:
+        mac = bytes.fromhex(f.read().strip().replace(':', ''))
+    frame = arp_announcement_frame(mac, address)
+    with socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(0x0806)) as raw:
+        raw.bind((interface, 0))
+        if raw.send(frame) != len(frame):
+            raise RuntimeError('Incomplete ARP frame transmission')
+    return {'protocol': 'arp', 'kind': 'announcement', 'ip': address}
+
+
 def check(role):
     # Read kernel socket state locally. No packets are emitted.
     expected = {'web': {WEB_PORT}, 'database': {DB_PORT}}.get(role, set())
@@ -155,12 +187,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest='action', required=True)
     for action, roles in [('serve', ['web', 'database']),
-                          ('idle', ['client', 'idle']),
-                          ('check', ['client', 'web', 'database', 'idle'])]:
+                          ('idle', ['client', 'idle', 'silent']),
+                          ('check', ['client', 'web', 'database', 'idle', 'silent'])]:
         sub = subs.add_parser(action)
         sub.add_argument('role', choices=roles)
     subs.add_parser('request-web')
     subs.add_parser('trigger-db')
+    subs.add_parser('announce-arp')
     args = parser.parse_args()
     if args.action == 'serve':
         serve(args.role)
@@ -173,6 +206,8 @@ def main():
         print(json.dumps(client_request()))
     elif args.action == 'trigger-db':
         print(json.dumps(trigger_database()))
+    elif args.action == 'announce-arp':
+        print(json.dumps(announce_arp()))
 
 
 if __name__ == '__main__':
