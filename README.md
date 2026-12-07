@@ -18,18 +18,9 @@ The experiment ends at 40s. The Idle Node announcement is deliberately generated
 
 ## Pipeline
 
-```mermaid
-flowchart LR
-    A[Docker lab] --> B[tcpdump capture and merge]
-    B --> C[Shared traffic.pcap]
-    C --> D[Zeek: TCP/UDP records]
-    C --> E[Python: ARP sender evidence]
-    D --> F[TCP/UDP graph]
-    D --> G[TCP/UDP + ARP graph]
-    E --> G
-    F --> H[Compare with ground truth]
-    G --> H
-```
+![Multi-protocol passive discovery pipeline](docs/pipeline.png)
+
+Zeek produces `conn.log`, which is normalized into `connections.json`. The separate ARP parser produces `arp_evidence.json`. NetworkX reconstructs both the TCP/UDP-only and ARP-enriched graphs; the diagram illustrates the final enriched graph.
 
 Both modes use the same cumulative packet windows: `[0,10)`, `[0,25)` and `[0,40)` seconds. The ARP parser reads untagged Ethernet/IPv4 ARP frames offline, using the sender IP/MAC as evidence rather than treating an ARP target as proof of presence. Observed IPs are not filtered against the inventory; ground truth is used only for evaluation and lab validation. ARP adds asset nodes, not transport edges.
 
@@ -59,9 +50,9 @@ python build_graphs.py --run-dir "$RUN"
 
 Run the commands in order and stop if a step reports `FAIL`. Capture automatically schedules all three events, audits the original captures for unexpected transport traffic, and verifies the ARP announcement and absence of frames sourced by the Silent Node during the experiment. No separate traffic generator command is needed. The capture creates five namespace PCAPs and merges them, retaining source-side observations without discarding genuine repeated transmissions.
 
-## Expected Results
+## Experimental Results
 
-The following are the expected values for the extended scenario, not measurements from a new live run.
+The following results were measured in a live run on macOS with Docker Desktop (`arp_demo_20261207_112638`). All 44 offline tests passed, and the capture and analysis validation checks passed.
 
 | Window | TCP/UDP assets | TCP/UDP + ARP assets | Scheduled transport edges (both) |
 |---|---:|---:|---:|
@@ -82,7 +73,7 @@ Asset completeness counts discovered reference IPs divided by five; edge complet
 - `graphs/discovery_comparison.png`: final comparison of ground truth and both discovery modes.
 - `graphs/completeness.png`: completeness across time windows; `topology_comparison.png`: baseline evolution.
 
-The archived `captures/run05` and `docs/pipeline.png`, if retained, refer to the original four-node experiment, not the extended results. Use a fresh run directory for this branch.
+The archived `captures/run05`, if retained, refers to the original four-node experiment. Use a fresh run directory for this branch. The extended results above were measured in a separate local acquisition.
 
 ## Tests and Cleanup
 
@@ -91,6 +82,6 @@ python -m unittest -v
 docker compose down
 ```
 
-The offline tests cover the original lab, PCAP merge, Zeek log normalization, ARP parsing and the five-node comparison. Live Docker capture must be validated on the target machine.
+The offline tests cover the original lab, PCAP merge, Zeek log normalization, ARP parsing and the five-node comparison. Live Docker capture was validated on macOS with Docker Desktop; repeat the validation on your target machine.
 
 Developed as a practical demonstration for the ICT Risk Assessment course, University of Pisa.
